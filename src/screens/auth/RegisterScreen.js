@@ -5,7 +5,7 @@ import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, Alert, KeyboardAvoidingView,
-  Platform, ScrollView, ActivityIndicator,
+  Platform, ScrollView, ActivityIndicator, StatusBar,
 } from 'react-native';
 import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,10 @@ const getAuthError = (error) => {
     'auth/weak-password':           'Password is too weak. Use at least 6 characters.',
     'auth/network-request-failed':  'Network error. Check your internet connection.',
     'auth/too-many-requests':       'Too many attempts. Please try again later.',
+    'auth/account-exists-with-different-credential':
+      'An account with this email already uses another sign-in method. Sign in with that method first.',
+    'auth/popup-closed-by-user':    'Sign-in was cancelled.',
+    'auth/popup-blocked':           'Allow pop-ups in your browser and try again.',
   };
   return map[code] || error?.message || 'Registration failed. Please try again.';
 };
@@ -46,7 +50,7 @@ export default function RegisterScreen({
   onSwitchToLogin,
 }) {
   const insets       = useSafeAreaInsets();
-  const { register } = useAuth();
+  const { register, signInWithGoogle } = useAuth();
 
   // ── Refs ──────────────────────────────────
   const lastNameRef        = useRef(null);
@@ -198,6 +202,20 @@ export default function RegisterScreen({
     }
   }, [form, register]);
 
+  const handleGoogleSignUp = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await signInWithGoogle(form.role);
+      if (!result.success && !result.cancelled) {
+        Alert.alert('Google Sign-Up Failed', getAuthError(result.error));
+      }
+    } catch (err) {
+      Alert.alert('Google Sign-Up Failed', getAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [form.role, signInWithGoogle]);
+
   // ─────────────────────────────────────────
   // RENDER
   // ─────────────────────────────────────────
@@ -207,6 +225,11 @@ export default function RegisterScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : insets.top}
     >
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={COLORS.background}
+        translucent={false}
+      />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -533,6 +556,22 @@ export default function RegisterScreen({
           )}
         </TouchableOpacity>
 
+        <TouchableOpacity
+          style={[styles.googleBtn, loading && styles.registerBtnDisabled]}
+          onPress={handleGoogleSignUp}
+          disabled={loading}
+          activeOpacity={0.8}
+        >
+          {loading ? (
+            <ActivityIndicator color={COLORS.text} />
+          ) : (
+            <>
+              <Ionicons name="logo-google" size={20} color={COLORS.text} />
+              <Text style={styles.googleBtnText}>Sign up with Google</Text>
+            </>
+          )}
+        </TouchableOpacity>
+
         {/* ── Divider ───────────────────────── */}
         <View style={styles.divider}>
           <View style={styles.dividerLine} />
@@ -628,6 +667,7 @@ const styles = StyleSheet.create({
     alignItems:      'center',
     justifyContent:  'center',
     zIndex:          10,
+    elevation:       10,
     ...SHADOW,
   },
   logo: { fontSize: 50 },
@@ -823,6 +863,23 @@ const styles = StyleSheet.create({
   dividerText: {
     fontSize: FONTS.sm,
     color:    COLORS.textMuted,
+  },
+
+  googleBtn: {
+    flexDirection:     'row',
+    alignItems:        'center',
+    justifyContent:    'center',
+    backgroundColor:   COLORS.surface,
+    padding:           SIZES.md,
+    borderRadius:      RADIUS.lg,
+    gap:               SIZES.sm,
+    borderWidth:       1,
+    borderColor:       COLORS.border,
+  },
+  googleBtnText: {
+    color:      COLORS.text,
+    fontSize:   FONTS.lg,
+    fontWeight: '600',
   },
 
   // ── Guest Button ──────────────────────────

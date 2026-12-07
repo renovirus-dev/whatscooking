@@ -8,7 +8,7 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
-  sendPasswordResetEmail
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import {
   doc,
@@ -19,6 +19,7 @@ import {
   serverTimestamp
 } from 'firebase/firestore';
 import { auth, db } from '../firebase/config';
+import { signInWithGoogleProvider } from '../utils/googleAuth';
 
 const AuthContext = createContext(null);
 
@@ -152,6 +153,57 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const signInWithGoogle = async (role = 'customer') => {
+    try {
+      const { user: firebaseUser, cancelled } =
+        await signInWithGoogleProvider(auth);
+
+      if (cancelled) return { success: false, cancelled: true };
+
+      const userRef = doc(db, 'users', firebaseUser.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (userSnap.exists()) {
+        await updateDoc(userRef, {
+          lastLogin: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        const nameParts = (firebaseUser.displayName || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        const firstName =
+          nameParts.shift() || firebaseUser.email?.split('@')[0] || 'Google user';
+
+        await setDoc(userRef, {
+          uid: firebaseUser.uid,
+          firstName,
+          lastName: nameParts.join(' '),
+          email: firebaseUser.email || '',
+          role,
+          avatar: firebaseUser.photoURL || '',
+          favoriteRestaurants: [],
+          favoriteDishes: [],
+          dietaryPreferences: [],
+          notifications: {
+            pushEnabled: true,
+            menuUpdates: true,
+            promotions: true,
+          },
+          isActive: true,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+          lastLogin: serverTimestamp(),
+        });
+      }
+
+      return { success: true, user: firebaseUser };
+    } catch (error) {
+      return { success: false, error };
+    }
+  };
+
   const logout = async () => {
     try {
       await signOut(auth);
@@ -190,6 +242,7 @@ export function AuthProvider({ children }) {
     loading,
     register,
     login,
+    signInWithGoogle,
     logout,
     signOut:           logout,
     forgotPassword,

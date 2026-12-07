@@ -898,6 +898,7 @@ export default function MenuScannerScreen({ route, navigation }) {
       <View style={[styles.container, { backgroundColor: COLORS.background }]}>
         <View style={[styles.reviewHeader, { paddingTop: insets.top + SIZES.sm }]}>
           <TouchableOpacity
+            style={styles.reviewBackBtn}
             onPress={() => showSafeAlert(
               'Go Back?',
               'Extracted items will be lost.',
@@ -912,6 +913,7 @@ export default function MenuScannerScreen({ route, navigation }) {
                 },
               ]
             )}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Ionicons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
@@ -1394,6 +1396,17 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface, paddingHorizontal: SIZES.md,
     paddingBottom: SIZES.md, borderBottomWidth: 1,
     borderBottomColor: COLORS.border, ...SHADOW,
+  },
+  reviewBackBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.round,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
   },
   reviewTitle:    { fontSize: FONTS.xl, fontWeight: 'bold', color: COLORS.text },
   reviewSubtitle: { fontSize: FONTS.xs, color: COLORS.textMuted, marginTop: 2 },

@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "287609653948-sq38hr7eo9bfvqqcoepbiof80d9v47qg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.yourname.whatscooking",
+            "certificate_hash": "ed3e6d1069db67649e2d8f67f223f9215fd9bb21"
+          }
+        },
+        {
           "client_id": "287609653948-cjssan7snfu78a699hce5v1hiaueac6i.apps.googleusercontent.com",
           "client_type": 3
         }

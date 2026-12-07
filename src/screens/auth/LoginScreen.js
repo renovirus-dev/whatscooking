@@ -7,7 +7,7 @@ import React, {
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, Alert, KeyboardAvoidingView,
-  Platform, ScrollView, ActivityIndicator,
+  Platform, ScrollView, ActivityIndicator, StatusBar,
 } from 'react-native';
 import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,8 +29,12 @@ const getAuthError = (error) => {
     'auth/network-request-failed': 'Network error. Check your internet connection.',
     'auth/invalid-credential':     'Incorrect email or password. Please try again.',
     'auth/operation-not-allowed':  'Sign in is currently unavailable.',
+    'auth/account-exists-with-different-credential':
+      'An account with this email already uses another sign-in method. Sign in with that method first.',
+    'auth/popup-closed-by-user':   'Sign-in was cancelled.',
+    'auth/popup-blocked':          'Allow pop-ups in your browser and try again.',
   };
-  return map[code] || 'Sign in failed. Please check your credentials.';
+  return map[code] || error?.message || 'Sign in failed. Please check your credentials.';
 };
 
 // ─── Email Validation ─────────────────────────
@@ -52,7 +56,7 @@ export default function LoginScreen({
   onSwitchToRegister,
 }) {
   const insets                     = useSafeAreaInsets();
-  const { login, forgotPassword }  = useAuth();
+  const { login, forgotPassword, signInWithGoogle } = useAuth();
 
   // ── Refs ──────────────────────────────────
   const passwordRef = useRef(null);
@@ -123,6 +127,20 @@ export default function LoginScreen({
     }
   }, [email, password, login]);
 
+  const handleGoogleSignIn = useCallback(async () => {
+    setLoading(true);
+    try {
+      const result = await signInWithGoogle();
+      if (!result.success && !result.cancelled) {
+        Alert.alert('Google Sign-In Failed', getAuthError(result.error));
+      }
+    } catch (err) {
+      Alert.alert('Google Sign-In Failed', getAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [signInWithGoogle]);
+
   // ─────────────────────────────────────────
   // FORGOT PASSWORD HANDLER
   // ─────────────────────────────────────────
@@ -163,6 +181,11 @@ export default function LoginScreen({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : insets.top}
     >
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={COLORS.background}
+        translucent={false}
+      />
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -309,6 +332,22 @@ export default function LoginScreen({
             <View style={styles.dividerLine} />
           </View>
 
+          <TouchableOpacity
+            style={[styles.googleBtn, loading && styles.loginBtnDisabled]}
+            onPress={handleGoogleSignIn}
+            disabled={loading}
+            activeOpacity={0.8}
+          >
+            {loading ? (
+              <ActivityIndicator color={COLORS.text} />
+            ) : (
+              <>
+                <Ionicons name="logo-google" size={20} color={COLORS.text} />
+                <Text style={styles.googleBtnText}>Continue with Google</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
           {/* ✅ Browse as Guest — now uses onGuest callback */}
           <TouchableOpacity
             style={styles.guestBtn}
@@ -361,6 +400,7 @@ const styles = StyleSheet.create({
     left:            SIZES.lg,
     padding:         SIZES.xs,
     zIndex:          10,
+    elevation:       10,
     backgroundColor: COLORS.surface,
     borderRadius:    RADIUS.round,
     width:           40,
@@ -464,6 +504,23 @@ const styles = StyleSheet.create({
   dividerText: {
     fontSize: FONTS.sm,
     color:    COLORS.textMuted,
+  },
+
+  googleBtn: {
+    flexDirection:     'row',
+    alignItems:        'center',
+    justifyContent:    'center',
+    backgroundColor:   COLORS.surface,
+    padding:           SIZES.md,
+    borderRadius:      RADIUS.lg,
+    gap:               SIZES.sm,
+    borderWidth:       1,
+    borderColor:       COLORS.border,
+  },
+  googleBtnText: {
+    color:      COLORS.text,
+    fontSize:   FONTS.lg,
+    fontWeight: '600',
   },
 
   // ── Guest Button ──────────────────────────

@@ -550,7 +550,7 @@ function ProfileTabIcon({ color, size, focused }) {
 
 const headerStyle = {
   headerStyle:      { backgroundColor: PRIMARY },
-  headerTintColor:  '#FFFFFF',
+  headerTintColor:  '#1F2933',
   headerTitleStyle: { fontWeight: 'bold' },
 };
 
