@@ -223,11 +223,13 @@ export default function EditProfileScreen({ navigation }) {
           quality:       1,
         });
       } else {
-        const { status } =
-          await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert('Permission needed', 'Please allow photo library access');
-          return;
+        if (Platform.OS === 'ios') {
+          const { status } =
+            await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permission needed', 'Please allow photo library access');
+            return;
+          }
         }
         result = await ImagePicker.launchImageLibraryAsync({
           mediaTypes:    ['images'],

@@ -173,7 +173,7 @@ export default function RestaurantSetupScreen({ navigation, route }) {
   // IMAGE PICKERS
   // ─────────────────────────────────────────
   const pickImageFromLibrary = async (type) => {
-    if (Platform.OS !== 'web') {
+    if (Platform.OS === 'ios') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         showSafeAlert('Permission needed', 'Please allow photo library access');

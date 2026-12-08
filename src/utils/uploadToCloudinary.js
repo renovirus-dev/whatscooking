@@ -157,7 +157,7 @@ export const deleteFromCloudinary = async (publicId) => {
  * @returns {Promise<string|null>} image URI or null
  */
 export const pickImage = async () => {
-  if (Platform.OS !== 'web') {
+  if (Platform.OS === 'ios') {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       throw new Error('Camera roll permission is required');

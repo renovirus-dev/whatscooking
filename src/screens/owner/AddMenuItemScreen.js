@@ -245,7 +245,7 @@ export default function AddMenuItemScreen({ route, navigation }) {
   // IMAGE HANDLERS
   // ─────────────────────────────────────────
   const pickImage = async () => {
-    if (Platform.OS !== 'web') {
+    if (Platform.OS === 'ios') {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         showSafeAlert('Permission needed', 'Please allow photo library access');

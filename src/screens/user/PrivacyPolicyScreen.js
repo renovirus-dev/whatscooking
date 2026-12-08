@@ -10,9 +10,9 @@ import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SIZES, FONTS, RADIUS } from '../../theme';
 
-const LAST_UPDATED = 'January 2025';
+const LAST_UPDATED = 'December 2026';
 const APP_NAME     = "What's Cooking";
-const COMPANY      = "What's Cooking";
+const COMPANY      = 'Sherwayne Gooden';
 const CONTACT      = 'renogooden@outlook.com';
 const LOCATION     = 'Jamaica';
 
@@ -86,16 +86,19 @@ export default function PrivacyPolicyScreen({ navigation }) {
 
           <Bold>1.1 Information You Provide Directly</Bold>
           <Bullet>Full name and email address when you register</Bullet>
+          <Bullet>Phone number if you choose to provide one</Bullet>
           <Bullet>Profile photo (avatar) you choose to upload</Bullet>
           <Bullet>Restaurant name, address, contact details and photos if you are a restaurant owner</Bullet>
           <Bullet>Menu items, prices, descriptions and food images you upload</Bullet>
           <Bullet>Reviews and ratings you submit</Bullet>
+          <Bullet>Reservation and pre-order details, including your name, phone number, requested time, items and any notes you provide</Bullet>
           <Bullet>Payment information including payment method (PayPal or bank transfer) and transaction references</Bullet>
           <Bullet>Communications you send to us via email</Bullet>
 
           <Bold>1.2 Information Collected Automatically</Bold>
-          <Bullet>Device type, operating system and app version</Bullet>
-          <Bullet>Anonymous usage data including screens viewed and features used</Bullet>
+          <Bullet>Platform information and, when notifications are enabled, device operating system information</Bullet>
+          <Bullet>Usage events associated with a guest identifier or your user ID</Bullet>
+          <Bullet>Push notification token when you enable notifications</Bullet>
           <Bullet>Search terms entered within the App</Bullet>
           <Bullet>Restaurant pages viewed and time spent on pages</Bullet>
           <Bullet>Actions taken such as calling, getting directions or visiting websites</Bullet>
@@ -136,18 +139,20 @@ export default function PrivacyPolicyScreen({ navigation }) {
 
           <Bold>3.2 Image Storage and Processing</Bold>
           <Para>
-            Images are automatically compressed and optimised before upload.
-            Cloudinary may process images for optimisation purposes including
-            resizing, format conversion and quality adjustment. Images remain
-            stored on Cloudinary servers and are accessible via secure URLs.
+            We attempt to resize and compress images before upload; if
+            processing fails, the original image may be uploaded. Cloudinary
+            may process images for optimisation purposes including resizing,
+            format conversion and quality adjustment. Images are stored on
+            Cloudinary and may be accessible via their URLs.
           </Para>
 
           <Bold>3.3 Image Removal</Bold>
           <Para>
             You may request removal of your uploaded images at any time by
-            contacting us at {CONTACT}. We will remove images from our
-            database promptly. Note that Cloudinary may retain cached copies
-            for a short period after deletion.
+            contacting us at {CONTACT}. Image removal requires us to identify
+            and delete the relevant images from Cloudinary and may take
+            additional time. Some older images may be difficult to associate
+            with an account. Cached copies or backups may remain after removal.
           </Para>
 
           <Bold>3.4 We Are Not Responsible For</Bold>
@@ -185,9 +190,9 @@ export default function PrivacyPolicyScreen({ navigation }) {
           <Bullet>Transaction reference or confirmation number</Bullet>
 
           <Para>
-            These records are kept for accounting and fraud prevention
-            purposes and may be retained for up to 7 years in accordance
-            with financial record-keeping requirements.
+            These records are used for accounting and fraud prevention.
+            On account deletion, we delete associated payment records and
+            emailed receipts unless retention is legally required.
           </Para>
 
           <Bold>4.4 Refund Policy</Bold>
@@ -214,7 +219,7 @@ export default function PrivacyPolicyScreen({ navigation }) {
           <Para>
             Your data is stored using Google Firebase services including
             Firestore Database and Firebase Authentication. Firebase servers
-            are operated by Google LLC and may be located outside of
+            are operated by Google LLC and may be located outside of{' '}
             {LOCATION}. By using the App you consent to your data being
             transferred to and processed in these locations.
           </Para>
@@ -223,9 +228,9 @@ export default function PrivacyPolicyScreen({ navigation }) {
           <Para>
             We implement the following security measures to protect your data:
           </Para>
-          <Bullet>All data transmitted between the App and our servers is encrypted using HTTPS/TLS</Bullet>
+          <Bullet>The App uses HTTPS to upload images to Cloudinary and uses Firebase services to store account and app data</Bullet>
           <Bullet>Firebase Authentication handles password hashing and secure token management</Bullet>
-          <Bullet>Firestore security rules restrict access so users can only access their own data</Bullet>
+          <Bullet>Firestore security rules control access to data; restaurant listings are public and signed-in users can read user profiles</Bullet>
           <Bullet>Images are served via secure Cloudinary URLs</Bullet>
           <Bullet>Admin access is restricted to authorised personnel only</Bullet>
 
@@ -251,7 +256,8 @@ export default function PrivacyPolicyScreen({ navigation }) {
             The App requests access to your device location solely to
             provide the "Near Me" restaurant search feature. Location access
             is optional — you may use the App without granting location
-            permission. We do not:
+            permission. Restaurant addresses may also be converted into
+            coordinates and saved with restaurant listings. We do not:
           </Para>
           <Bullet>Store your precise GPS coordinates on our servers</Bullet>
           <Bullet>Track your location in the background</Bullet>
@@ -297,7 +303,7 @@ export default function PrivacyPolicyScreen({ navigation }) {
           <Bullet>Google Firebase — database, authentication and cloud functions</Bullet>
           <Bullet>Cloudinary — image storage and optimisation</Bullet>
           <Bullet>PayPal — payment processing (where applicable)</Bullet>
-          <Bullet>Google Cloud Vision API — menu text recognition (where applicable)</Bullet>
+          <Bullet>Expo — push notification delivery</Bullet>
 
           <Bold>8.2 Legal Requirements</Bold>
           <Para>
@@ -318,9 +324,11 @@ export default function PrivacyPolicyScreen({ navigation }) {
           <Bold>8.4 Public Information</Bold>
           <Para>
             Restaurant profiles, menus, photos and reviews are publicly
-            visible to all App users including guests who are not logged
-            in. Do not include sensitive personal information in your
-            public restaurant profile or menu descriptions.
+            visible to App users, including guests. Restaurant owners receive
+            information needed to manage reservations and pre-orders,
+            including the customer's name, phone number, booking or order
+            details, and any notes. Do not include sensitive personal
+            information in public listings or reviews.
           </Para>
         </Section>
 
@@ -352,7 +360,19 @@ export default function PrivacyPolicyScreen({ navigation }) {
           </Bullet>
           <Para>
             To exercise any of these rights please contact us at {CONTACT}.
-            We will respond to all requests within 30 days.
+            We will respond in accordance with applicable law.
+          </Para>
+          <Para>
+            Account deletion is handled manually after we verify your identity.
+            We aim to complete your request within 30 days where reasonably
+            possible. Deleting your sign-in account does not automatically
+            delete all associated data. We must also identify and remove
+            account data from Firebase and associated images from Cloudinary.
+            Some older images may be difficult to identify. We delete
+            associated payment records and emailed receipts unless retention
+            is legally required. We will update you on the status of your
+            request, including any data we could not identify or must retain.
+            Cached copies or backups may remain after removal.
           </Para>
         </Section>
 
@@ -363,8 +383,7 @@ export default function PrivacyPolicyScreen({ navigation }) {
             13. We do not knowingly collect personal information from
             children under 13. If you are a parent or guardian and believe
             your child has provided us with personal information please
-            contact us at {CONTACT} and we will delete that information
-            immediately.
+            contact us at {CONTACT} so we can address the request.
           </Para>
         </Section>
 
@@ -383,10 +402,10 @@ export default function PrivacyPolicyScreen({ navigation }) {
         {/* ── 12 ──────────────────────────── */}
         <Section title="12. Analytics">
           <Para>
-            We collect anonymous analytics data to understand how the App
+            We collect analytics data to understand how the App
             is used and to improve our services. This includes:
           </Para>
-          <Bullet>Pages and features accessed</Bullet>
+          <Bullet>Restaurant and menu item views</Bullet>
           <Bullet>Search terms used</Bullet>
           <Bullet>Time spent on restaurant pages</Bullet>
           <Bullet>Actions taken such as calls and directions requests</Bullet>
@@ -441,7 +460,7 @@ export default function PrivacyPolicyScreen({ navigation }) {
         {/* ── 15 ──────────────────────────── */}
         <Section title="15. Limitation of Liability">
           <Para>
-            To the maximum extent permitted by applicable law, {COMPANY}
+            To the maximum extent permitted by applicable law, {COMPANY}{' '}
             shall not be liable for any indirect, incidental, special,
             consequential or punitive damages including but not limited to:
           </Para>
@@ -462,7 +481,7 @@ export default function PrivacyPolicyScreen({ navigation }) {
         <Section title="16. Governing Law">
           <Para>
             This Privacy Policy and any disputes arising from it shall
-            be governed by and construed in accordance with the laws of
+            be governed by and construed in accordance with the laws of{' '}
             {LOCATION}. Any legal action arising from this policy shall
             be brought exclusively in the courts of {LOCATION}.
           </Para>

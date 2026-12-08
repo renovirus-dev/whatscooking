@@ -5,7 +5,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView,
   Alert, StyleSheet, ActivityIndicator,
-  Image, RefreshControl, Platform,
+  Image, RefreshControl, Platform, Linking,
 } from 'react-native';
 import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -416,11 +416,13 @@ export default function ProfileScreen({ navigation }) {
             quality:       1,
           });
         } else {
-          const { status } =
-            await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (status !== 'granted') {
-            showSafeAlert('Permission needed', 'Please allow photo library access');
-            return;
+          if (Platform.OS === 'ios') {
+            const { status } =
+              await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (status !== 'granted') {
+              showSafeAlert('Permission needed', 'Please allow photo library access');
+              return;
+            }
           }
           result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes:    ['images'],
@@ -688,7 +690,6 @@ export default function ProfileScreen({ navigation }) {
           icon="notifications-outline"
           label="Notifications"
           badge={unreadCount > 0 ? unreadCount : null}
-          last={!isOwner}
           onPress={() => navigation.navigate('Notifications')}
         />
         {isOwner && (
@@ -696,10 +697,34 @@ export default function ProfileScreen({ navigation }) {
             icon="diamond-outline"
             label="Manage Subscription"
             subtitle="View plans and billing"
-            last
             onPress={() => navigation.navigate('OwnerDashboard')}
           />
         )}
+        <ProfileButton
+          icon="trash-outline"
+          label="Request Account Deletion"
+          subtitle="Request deletion by email"
+          last
+          onPress={() =>
+            showSafeAlert(
+              'Request Account Deletion',
+              'Email renogooden@outlook.com from the email address associated with your account and ask to delete your account and associated data. Do not send your password.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Open Email',
+                  onPress: () => Linking.openURL(
+                    'mailto:renogooden@outlook.com?subject=What%27s%20Cooking%20account%20deletion%20request'
+                  ).catch(() => showSafeAlert(
+                    'Could not open email',
+                    'Please email renogooden@outlook.com to request account deletion.',
+                    [{ text: 'OK' }]
+                  )),
+                },
+              ]
+            )
+          }
+        />
       </View>
 
       {/* ── Support Section ─────────────── */}
