@@ -20,6 +20,7 @@ import { db }         from '../../firebase/config';
 import { useAuth }    from '../../hooks/useAuth';
 import { COLORS, SIZES, FONTS, RADIUS, SHADOW } from '../../theme';
 import RestaurantCard from '../../components/RestaurantCard';
+import { useVisibleRestaurants } from '../../hooks/useVisibleRestaurants';
 
 // ─── Constants ───────────────────────────────
 const CUISINES = [
@@ -87,7 +88,8 @@ export default function HomeScreen({ navigation }) {
   const { user, userProfile } = useAuth();
 
   // ── Data State ────────────────────────────
-  const [restaurants, setRestaurants]         = useState([]);
+  const [allRestaurants, setRestaurants]      = useState([]);
+  const restaurants = useVisibleRestaurants(allRestaurants);
   const [loading, setLoading]                 = useState(true);
   const [refreshing, setRefreshing]           = useState(false);
 

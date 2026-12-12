@@ -23,6 +23,7 @@ import { useAuth }           from '../../hooks/useAuth';
 import { useRestaurants }    from '../../hooks/useRestaurants';
 import { COLORS, SIZES, FONTS, RADIUS, SHADOW } from '../../theme';
 import { getThumbUrl, getBannerUrl } from '../../utils/uploadToCloudinary';
+import { whatsappNumber } from '../../utils/whatsappOrder';
 
 // ✅ Safe color fallback
 const ACCENT_COLOR = COLORS.accent || COLORS.secondary || '#8E44AD';
@@ -113,6 +114,7 @@ export default function RestaurantSetupScreen({ navigation, route }) {
     phone:        existingRestaurant?.contact?.phone     || '',
     email:        existingRestaurant?.contact?.email     || '',
     whatsapp:     existingRestaurant?.contact?.whatsapp  || '',
+    acceptsWhatsAppOrders: existingRestaurant?.acceptsWhatsAppOrders === true,
     website:      existingRestaurant?.contact?.website   || '',
     address:      existingRestaurant?.location?.address  || '',
     city:         existingRestaurant?.location?.city     || '',
@@ -309,6 +311,10 @@ export default function RestaurantSetupScreen({ navigation, route }) {
       showSafeAlert('Error', 'Phone number is required');
       return;
     }
+    if (form.acceptsWhatsAppOrders && !whatsappNumber(form.whatsapp)) {
+      showSafeAlert('WhatsApp number required', 'Enter a valid WhatsApp number including the country code, for example +1 876 555 1234.');
+      return;
+    }
     if (!form.address.trim() || !form.city.trim()) {
       showSafeAlert('Error', 'Address and city are required');
       return;
@@ -353,6 +359,7 @@ export default function RestaurantSetupScreen({ navigation, route }) {
       hasDelivery:  form.hasDelivery,
       hasTakeout:   form.hasTakeout,
       hasDineIn:    form.hasDineIn,
+      acceptsWhatsAppOrders: form.acceptsWhatsAppOrders,
       ownerId:      user.uid,
     };
 
@@ -573,6 +580,7 @@ export default function RestaurantSetupScreen({ navigation, route }) {
                 onSubmitEditing={() => emailRef.current?.focus()}
               />
             </View>
+            <Text style={styles.serviceDesc}>Include the country code, for example +1 for Jamaica.</Text>
           </View>
 
           <View style={styles.field}>
@@ -786,6 +794,7 @@ export default function RestaurantSetupScreen({ navigation, route }) {
             { key: 'hasDineIn',   label: 'Dine In',  icon: '🪑', desc: 'Customers eat at your restaurant'    },
             { key: 'hasTakeout',  label: 'Takeout',  icon: '🥡', desc: 'Customers pick up their order'       },
             { key: 'hasDelivery', label: 'Delivery', icon: '🛵', desc: 'You deliver to customers'            },
+            { key: 'acceptsWhatsAppOrders', label: 'WhatsApp Orders', icon: '💬', desc: 'Receive order requests from customers via WhatsApp' },
           ].map(service => (
             <TouchableOpacity
               key={service.key}

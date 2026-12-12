@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons }          from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   collection, query, where,
   getDocs, doc, updateDoc,
@@ -21,6 +22,7 @@ import { db }            from '../../firebase/config';
 import { useAuth }       from '../../hooks/useAuth';
 import { COLORS, SIZES, FONTS, RADIUS, SHADOW } from '../../theme';
 import RestaurantCard    from '../../components/RestaurantCard';
+import { useVisibleRestaurants } from '../../hooks/useVisibleRestaurants';
 
 // ─────────────────────────────────────────────
 // MAIN SCREEN
@@ -30,7 +32,8 @@ export default function FavoritesScreen({ navigation }) {
   const { user, userProfile } = useAuth();
 
   // ── State ─────────────────────────────────
-  const [restaurants, setRestaurants] = useState([]);
+  const [allRestaurants, setRestaurants] = useState([]);
+  const restaurants = useVisibleRestaurants(allRestaurants);
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [search, setSearch]           = useState('');
@@ -99,9 +102,9 @@ export default function FavoritesScreen({ navigation }) {
   // ─────────────────────────────────────────
   // LOAD ON MOUNT + WHEN FAVORITES CHANGE
   // ─────────────────────────────────────────
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     fetchFavRestaurants();
-  }, [fetchFavRestaurants, userProfile?.favoriteRestaurants?.length]);
+  }, [fetchFavRestaurants]));
 
   // ─────────────────────────────────────────
   // PULL TO REFRESH

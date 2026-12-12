@@ -77,6 +77,7 @@ export default function MenuItemCard({
   item,
   onLoginRequired,
   showHeart = true,
+  onAddToOrder,
 }) {
   const insets = useSafeAreaInsets();
   const { user, userProfile } = useAuth();
@@ -274,6 +275,18 @@ export default function MenuItemCard({
           </View>
         </View>
       </TouchableOpacity>
+
+      {onAddToOrder && item.isAvailable && (
+        <TouchableOpacity
+          style={styles.orderBtn}
+          onPress={() => onAddToOrder(item)}
+          accessibilityRole="button"
+          accessibilityLabel={`Add ${item.name} to WhatsApp order`}
+        >
+          <Ionicons name="add-circle-outline" size={18} color={COLORS.success} />
+          <Text style={styles.orderBtnText}>Add to order</Text>
+        </TouchableOpacity>
+      )}
 
       {/* ══ DETAIL MODAL ══════════════════════ */}
       <Modal
@@ -503,6 +516,12 @@ export default function MenuItemCard({
 // STYLES
 // ─────────────────────────────────────────────
 const styles = StyleSheet.create({
+  orderBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, padding: 10, marginBottom: SIZES.sm,
+    borderWidth: 1, borderColor: COLORS.success, borderRadius: RADIUS.md,
+  },
+  orderBtnText: { color: COLORS.success, fontWeight: '700' },
 
   card: {
     flexDirection:   'row',

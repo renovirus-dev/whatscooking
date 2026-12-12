@@ -26,6 +26,9 @@ import MenuItemCard from '../../components/MenuItemCard';
 import StarRating   from '../../components/StarRating';
 import { canReserve, canPreorder } from '../../utils/eliteService';
 import ReviewCard   from '../../components/ReviewCard';
+import { Stepper } from '../../components/ui';
+import { buildWhatsAppOrderUrl } from '../../utils/whatsappOrder';
+import { useVisibleRestaurants } from '../../hooks/useVisibleRestaurants';
 
 // ✅ Safe analytics import
 let useAnalytics;
@@ -141,6 +144,8 @@ export default function RestaurantDetailScreen({ route, navigation }) {
 
   // ── State ─────────────────────────────────
   const [restaurant, setRestaurant]           = useState(null);
+  const restaurantList = useMemo(() => restaurant ? [restaurant] : [], [restaurant]);
+  const visibleRestaurants = useVisibleRestaurants(restaurantList);
   const [menuItems, setMenuItems]             = useState([]);
   const [loading, setLoading]                 = useState(true);
   const [refreshing, setRefreshing]           = useState(false);
@@ -149,6 +154,9 @@ export default function RestaurantDetailScreen({ route, navigation }) {
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [activeCategory, setActiveCategory]   = useState('all');
   const [activeTab, setActiveTab]             = useState('Menu');
+  const [orderQuantities, setOrderQuantities] = useState({});
+  const [orderNotes, setOrderNotes]           = useState('');
+  const [showOrderModal, setShowOrderModal]   = useState(false);
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [myReview, setMyReview]               = useState(null);
@@ -162,6 +170,12 @@ export default function RestaurantDetailScreen({ route, navigation }) {
     isMounted.current = true;
     return () => { isMounted.current = false; };
   }, []);
+
+  useEffect(() => {
+    setOrderQuantities({});
+    setOrderNotes('');
+    setShowOrderModal(false);
+  }, [restaurantId]);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -216,6 +230,10 @@ export default function RestaurantDetailScreen({ route, navigation }) {
           .map(d => ({ id: d.id, ...d.data() }))
           .sort((a, b) => (a.category || '').localeCompare(b.category || ''));
         setMenuItems(items);
+        const availableIds = new Set(items.map(item => item.id));
+        setOrderQuantities(current => Object.fromEntries(
+          Object.entries(current).filter(([id]) => availableIds.has(id))
+        ));
       },
       (err) => console.error('Menu listener error:', err)
     );
@@ -271,6 +289,17 @@ export default function RestaurantDetailScreen({ route, navigation }) {
     }, {}),
   [filteredItems]);
 
+  const orderItems = useMemo(() => menuItems
+    .filter(item => orderQuantities[item.id] > 0)
+    .map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price == null || item.price === '' ? NaN : Number(item.price),
+      quantity: orderQuantities[item.id],
+    })), [menuItems, orderQuantities]);
+  const orderCount = orderItems.reduce((sum, item) => sum + item.quantity, 0);
+  const orderTotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
   const avgRating = useMemo(() =>
     reviews.length > 0
       ? (reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length).toFixed(1)
@@ -325,6 +354,42 @@ export default function RestaurantDetailScreen({ route, navigation }) {
       `https://wa.me/${number.replace(/\D/g, '')}`
     ).catch(() => Alert.alert('Error', 'Could not open WhatsApp'));
   }, [restaurant, restaurantId]);
+
+  const setOrderQuantity = useCallback((id, quantity) => {
+    setOrderQuantities(current => ({ ...current, [id]: quantity }));
+  }, []);
+
+  const addToOrder = useCallback((item) => {
+    if (item.price == null || item.price === '' || !Number.isFinite(Number(item.price)) || Number(item.price) < 0) {
+      Alert.alert('Price unavailable', 'This item cannot be added until the restaurant sets a price.');
+      return;
+    }
+    setOrderQuantities(current => ({
+      ...current,
+      [item.id]: Math.min((current[item.id] || 0) + 1, 99),
+    }));
+  }, []);
+
+  const openWhatsAppOrder = useCallback(() => {
+    if (!restaurant?.acceptsWhatsAppOrders) {
+      Alert.alert('Ordering unavailable', 'This restaurant is no longer accepting WhatsApp orders.');
+      return;
+    }
+    if (orderItems.some(item => !Number.isFinite(item.price) || item.price < 0)) {
+      Alert.alert('Price unavailable', 'Please remove any item without a valid price.');
+      return;
+    }
+    const url = buildWhatsAppOrderUrl(
+      restaurant.contact?.whatsapp, restaurant.name, orderItems, orderNotes,
+    );
+    if (!url) {
+      Alert.alert('Cannot open order', 'Check that your order has items and the restaurant has a valid WhatsApp number.');
+      return;
+    }
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Could not open WhatsApp', 'Please check that WhatsApp is available and try again.');
+    });
+  }, [restaurant, orderItems, orderNotes]);
 
   const handleWebsite = useCallback(() => {
     const url = restaurant?.contact?.website;
@@ -441,7 +506,7 @@ export default function RestaurantDetailScreen({ route, navigation }) {
     );
   }
 
-  if (error || !restaurant) {
+  if (error || !restaurant || visibleRestaurants.length === 0) {
     return (
       <View style={[
         styles.centered,
@@ -772,6 +837,7 @@ export default function RestaurantDetailScreen({ route, navigation }) {
                       <MenuItemCard
                         key={item.id}
                         item={item}
+                        onAddToOrder={restaurant.acceptsWhatsAppOrders ? addToOrder : undefined}
                         onLoginRequired={() =>
                           Alert.alert(
                             'Sign In Required',
@@ -1015,6 +1081,77 @@ export default function RestaurantDetailScreen({ route, navigation }) {
         )}
       </ScrollView>
 
+      {restaurant.acceptsWhatsAppOrders && orderCount > 0 && (
+        <TouchableOpacity
+          style={[styles.orderCartButton, { marginBottom: insets.bottom + SIZES.sm }]}
+          onPress={() => setShowOrderModal(true)}
+          accessibilityRole="button"
+        >
+          <Ionicons name="cart-outline" size={20} color="#FFFFFF" />
+          <Text style={styles.orderCartButtonText}>View order ({orderCount})</Text>
+        </TouchableOpacity>
+      )}
+
+      <Modal
+        visible={showOrderModal}
+        animationType="slide"
+        onRequestClose={() => setShowOrderModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.orderModal}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={[styles.orderContent, { paddingTop: insets.top + SIZES.md }]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.orderTitle}>WhatsApp order</Text>
+            <Text style={styles.orderDescription}>{restaurant.name}</Text>
+            {orderItems.length === 0 && (
+              <Text style={styles.orderDescription}>Your order is empty. Add available menu items to continue.</Text>
+            )}
+            {orderItems.map(item => (
+              <View key={item.id} style={styles.orderRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.orderItemName}>{item.name}</Text>
+                  <Text style={styles.orderDescription}>
+                    {Number.isFinite(item.price) && item.price >= 0 ? `$${item.price.toFixed(2)} each` : 'Price unavailable'}
+                  </Text>
+                </View>
+                <Stepper value={item.quantity} max={99} onChange={quantity => setOrderQuantity(item.id, quantity)} />
+              </View>
+            ))}
+            <Text style={styles.orderItemName}>Special instructions (optional)</Text>
+            <TextInput
+              style={styles.orderNotes}
+              value={orderNotes}
+              onChangeText={setOrderNotes}
+              placeholder="For example: no gravy on the rice"
+              placeholderTextColor={COLORS.textMuted}
+              multiline
+              maxLength={500}
+              textAlignVertical="top"
+            />
+            <Text style={styles.orderDescription}>
+              {Number.isFinite(orderTotal) ? `Estimated total: $${orderTotal.toFixed(2)}. ` : ''}
+              Only available items are shown. WhatsApp opens with your order; you must send the message and the restaurant must confirm it.
+            </Text>
+            <TouchableOpacity
+              style={[styles.orderCartButton, orderCount === 0 && { opacity: 0.5 }]}
+              onPress={openWhatsAppOrder}
+              disabled={orderCount === 0}
+              accessibilityRole="button"
+            >
+              <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
+              <Text style={styles.orderCartButtonText}>Continue to WhatsApp</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowOrderModal(false)} style={styles.orderClose}>
+              <Text style={styles.orderItemName}>Continue browsing</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
+
       {/* ── Review Modal ─────────────────── */}
       <Modal
         visible={showReviewModal}
@@ -1111,6 +1248,23 @@ export default function RestaurantDetailScreen({ route, navigation }) {
 // STYLES
 // ─────────────────────────────────────────────
 const styles = StyleSheet.create({
+  orderModal: { flex: 1, backgroundColor: COLORS.background },
+  orderContent: { padding: SIZES.md, paddingBottom: SIZES.xl, gap: SIZES.md },
+  orderTitle: { fontSize: FONTS.xl, fontWeight: 'bold', color: COLORS.text },
+  orderDescription: { color: COLORS.textMuted, fontSize: FONTS.sm },
+  orderRow: { flexDirection: 'row', alignItems: 'center', gap: SIZES.sm, paddingVertical: SIZES.sm },
+  orderItemName: { fontSize: FONTS.md, fontWeight: '600', color: COLORS.text },
+  orderNotes: {
+    minHeight: 90, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md,
+    padding: SIZES.sm, color: COLORS.text, backgroundColor: COLORS.surface,
+  },
+  orderCartButton: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: SIZES.sm, padding: SIZES.md, marginHorizontal: SIZES.md,
+    backgroundColor: COLORS.success, borderRadius: RADIUS.md,
+  },
+  orderCartButtonText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: FONTS.md },
+  orderClose: { alignItems: 'center', padding: SIZES.sm },
   outerContainer: { flex: 1, backgroundColor: COLORS.background },
   container:      { flex: 1 },
 

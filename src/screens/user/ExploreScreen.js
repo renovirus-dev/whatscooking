@@ -20,6 +20,7 @@ import * as Location  from 'expo-location';
 import { db }         from '../../firebase/config';
 import { COLORS, SIZES, FONTS, RADIUS, SHADOW } from '../../theme';
 import RestaurantCard from '../../components/RestaurantCard';
+import { useVisibleRestaurants } from '../../hooks/useVisibleRestaurants';
 
 // ─── Constants ───────────────────────────────
 const CUISINES = [
@@ -98,7 +99,8 @@ export default function ExploreScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
 
   // ── Data State ────────────────────────────
-  const [restaurants, setRestaurants]   = useState([]);
+  const [allRestaurants, setRestaurants] = useState([]);
+  const restaurants = useVisibleRestaurants(allRestaurants);
   const [loading, setLoading]           = useState(true);
   const [refreshing, setRefreshing]     = useState(false);
   const [error, setError]               = useState(null);
