@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWhatsAppOrderUrl, whatsappNumber } from '../src/utils/whatsappOrder.js';
+import { buildWhatsAppOrderUrl, getOrderAccountName, whatsappNumber } from '../src/utils/whatsappOrder.js';
 
 test('requires a valid international WhatsApp number', () => {
   assert.equal(whatsappNumber('+1 (876) 555-1234'), '18765551234');
@@ -14,11 +14,12 @@ test('builds a multi-item request with notes and Whats Cooking attribution', () 
   const url = buildWhatsAppOrderUrl('+1 876 555 1234', "Mama's", [
     { name: 'Rice & peas', price: 4.5, quantity: 2 },
     { name: 'Chicken', price: 10, quantity: 1 },
-  ], 'No gravy on rice & peas');
+  ], 'No gravy on rice & peas', '  Pat & Sam  ');
   const parsed = new URL(url);
   assert.equal(parsed.pathname, '/18765551234');
   assert.equal(parsed.searchParams.get('text'), [
     "Order request from What's Cooking for Mama's",
+    'Customer: Pat & Sam',
     '',
     '2 x Rice & peas - $9.00',
     '1 x Chicken - $10.00',
@@ -33,9 +34,20 @@ test('builds a multi-item request with notes and Whats Cooking attribution', () 
 
 test('rejects missing recipients and empty orders; omits blank instructions', () => {
   const item = { name: 'Rice', price: 2, quantity: 1 };
-  assert.equal(buildWhatsAppOrderUrl('', 'Restaurant', [item], ''), null);
-  assert.equal(buildWhatsAppOrderUrl('+18765551234', 'Restaurant', [], ''), null);
-  const message = new URL(buildWhatsAppOrderUrl('+18765551234', 'Restaurant', [item], '  '))
+  assert.equal(buildWhatsAppOrderUrl('', 'Restaurant', [item], '', 'Pat'), null);
+  assert.equal(buildWhatsAppOrderUrl('+18765551234', 'Restaurant', [], '', 'Pat'), null);
+  assert.equal(buildWhatsAppOrderUrl('+18765551234', 'Restaurant', [item], '', '  '), null);
+  const message = new URL(buildWhatsAppOrderUrl('+18765551234', 'Restaurant', [item], '  ', 'Pat'))
     .searchParams.get('text');
   assert.doesNotMatch(message, /Special instructions/);
+});
+
+test('uses the signed-in profile name or display name, but never a guest or another user profile', () => {
+  const user = { uid: 'one', displayName: 'Google Name' };
+  assert.equal(getOrderAccountName(user, { uid: 'one', firstName: ' Pat ', lastName: ' Smith ' }), 'Pat Smith');
+  assert.equal(getOrderAccountName(user, { uid: 'one', firstName: ' ', lastName: '' }), 'Google Name');
+  assert.equal(getOrderAccountName(user, { uid: 'two', firstName: 'Someone Else' }), 'Google Name');
+  assert.equal(getOrderAccountName({ uid: 'one' }, null), '');
+  assert.equal(getOrderAccountName(null, { firstName: 'Pat' }), '');
+  assert.equal(getOrderAccountName({ ...user, isAnonymous: true }, { firstName: 'Pat' }), '');
 });

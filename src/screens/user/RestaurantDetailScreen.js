@@ -27,7 +27,7 @@ import StarRating   from '../../components/StarRating';
 import { canReserve, canPreorder } from '../../utils/eliteService';
 import ReviewCard   from '../../components/ReviewCard';
 import { Stepper } from '../../components/ui';
-import { buildWhatsAppOrderUrl } from '../../utils/whatsappOrder';
+import { buildWhatsAppOrderUrl, getOrderAccountName } from '../../utils/whatsappOrder';
 import { useVisibleRestaurants } from '../../hooks/useVisibleRestaurants';
 
 // ✅ Safe analytics import
@@ -156,7 +156,10 @@ export default function RestaurantDetailScreen({ route, navigation }) {
   const [activeTab, setActiveTab]             = useState('Menu');
   const [orderQuantities, setOrderQuantities] = useState({});
   const [orderNotes, setOrderNotes]           = useState('');
+  const [orderName, setOrderName]             = useState('');
+  const [orderNameError, setOrderNameError]   = useState(false);
   const [showOrderModal, setShowOrderModal]   = useState(false);
+  const accountOrderName = getOrderAccountName(user, userProfile);
 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [myReview, setMyReview]               = useState(null);
@@ -174,8 +177,15 @@ export default function RestaurantDetailScreen({ route, navigation }) {
   useEffect(() => {
     setOrderQuantities({});
     setOrderNotes('');
+    setOrderName('');
+    setOrderNameError(false);
     setShowOrderModal(false);
   }, [restaurantId]);
+
+  useEffect(() => {
+    setOrderName('');
+    setOrderNameError(false);
+  }, [user?.uid]);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -379,8 +389,13 @@ export default function RestaurantDetailScreen({ route, navigation }) {
       Alert.alert('Price unavailable', 'Please remove any item without a valid price.');
       return;
     }
+    const customerName = accountOrderName || orderName.trim();
+    if (!customerName) {
+      setOrderNameError(true);
+      return;
+    }
     const url = buildWhatsAppOrderUrl(
-      restaurant.contact?.whatsapp, restaurant.name, orderItems, orderNotes,
+      restaurant.contact?.whatsapp, restaurant.name, orderItems, orderNotes, customerName,
     );
     if (!url) {
       Alert.alert('Cannot open order', 'Check that your order has items and the restaurant has a valid WhatsApp number.');
@@ -389,7 +404,7 @@ export default function RestaurantDetailScreen({ route, navigation }) {
     Linking.openURL(url).catch(() => {
       Alert.alert('Could not open WhatsApp', 'Please check that WhatsApp is available and try again.');
     });
-  }, [restaurant, orderItems, orderNotes]);
+  }, [restaurant, orderItems, orderNotes, accountOrderName, orderName]);
 
   const handleWebsite = useCallback(() => {
     const url = restaurant?.contact?.website;
@@ -1107,6 +1122,26 @@ export default function RestaurantDetailScreen({ route, navigation }) {
           >
             <Text style={styles.orderTitle}>WhatsApp order</Text>
             <Text style={styles.orderDescription}>{restaurant.name}</Text>
+            {accountOrderName ? (
+              <Text style={styles.orderItemName}>Order for: {accountOrderName}</Text>
+            ) : (
+              <>
+                <Text style={styles.orderItemName}>Name for order</Text>
+                <TextInput
+                  style={styles.orderNameInput}
+                  value={orderName}
+                  onChangeText={value => { setOrderName(value); setOrderNameError(false); }}
+                  placeholder="Enter your name"
+                  placeholderTextColor={COLORS.textMuted}
+                  autoCapitalize="words"
+                  maxLength={100}
+                  accessibilityLabel="Name for order"
+                />
+                {orderNameError && (
+                  <Text style={styles.orderNameError} accessibilityRole="alert">Please enter a name for your order.</Text>
+                )}
+              </>
+            )}
             {orderItems.length === 0 && (
               <Text style={styles.orderDescription}>Your order is empty. Add available menu items to continue.</Text>
             )}
@@ -1254,6 +1289,11 @@ const styles = StyleSheet.create({
   orderDescription: { color: COLORS.textMuted, fontSize: FONTS.sm },
   orderRow: { flexDirection: 'row', alignItems: 'center', gap: SIZES.sm, paddingVertical: SIZES.sm },
   orderItemName: { fontSize: FONTS.md, fontWeight: '600', color: COLORS.text },
+  orderNameInput: {
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md,
+    padding: SIZES.sm, color: COLORS.text, backgroundColor: COLORS.surface,
+  },
+  orderNameError: { color: COLORS.error, fontSize: FONTS.sm },
   orderNotes: {
     minHeight: 90, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md,
     padding: SIZES.sm, color: COLORS.text, backgroundColor: COLORS.surface,

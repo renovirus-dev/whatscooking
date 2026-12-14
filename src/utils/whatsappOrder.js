@@ -5,11 +5,22 @@ export const whatsappNumber = (value) => {
   return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
 };
 
-export const buildWhatsAppOrderUrl = (number, restaurantName, items, notes) => {
+export const getOrderAccountName = (user, profile) => {
+  if (!user || user.isAnonymous) return '';
+  const matchingProfile = !profile?.uid || profile.uid === user.uid ? profile : null;
+  return [matchingProfile?.firstName, matchingProfile?.lastName]
+    .filter(part => typeof part === 'string' && part.trim())
+    .map(part => part.trim())
+    .join(' ') || user.displayName?.trim() || '';
+};
+
+export const buildWhatsAppOrderUrl = (number, restaurantName, items, notes, customerName) => {
   const phone = whatsappNumber(number);
-  if (!phone || items.length === 0) return null;
+  const name = customerName?.trim();
+  if (!phone || items.length === 0 || !name) return null;
   const lines = [
     `Order request from What's Cooking for ${restaurantName}`,
+    `Customer: ${name}`,
     '',
     ...items.map(item => `${item.quantity} x ${item.name} - $${(item.price * item.quantity).toFixed(2)}`),
     '',
